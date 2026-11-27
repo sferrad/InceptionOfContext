@@ -38,9 +38,12 @@ def list_files(racine):
     return (files)
 
 def ast_files(chemin):
-    f = open(chemin, encoding="utf-8")
-    text = f.read()
+    with open(chemin, encoding="utf-8") as f:
+        text = f.read()
     tree = ast.parse(text)
+    for root in ast.walk(tree):
+        if isinstance(root, (ast.ClassDef, ast.AsyncFunctionDef, ast.FunctionDef)):
+            print(f"{root.name} {root.lineno} {root.end_lineno}")
     
 
 if len (sys.argv) == 1:
@@ -48,4 +51,6 @@ if len (sys.argv) == 1:
     sys.exit(1)
 for complet, relatif in list_files(sys.argv[1]):
     print(relatif)
+
+ast_files("demo/garage/service.py")
 
