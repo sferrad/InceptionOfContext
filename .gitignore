@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Base vectorielle (hors de demo/, à la racine du dépôt)
+.chroma/
+
+# Modèles téléchargés (embeddings et LLM)
+.models/
+.cache/
+ollama_data/
+*.gguf
+*.safetensors
+*.bin
+
+# Fichiers temporaires de la boucle de patch (partie 3)
+*.ioc.tmp
+.ioc_snapshots/
+
+# Secrets et environnement
+.env
+
+# Éditeurs et système
+.vscode/
+.idea/
+*.swp
+.DS_Store
