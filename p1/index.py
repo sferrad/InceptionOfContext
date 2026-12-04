@@ -2,6 +2,7 @@
 import sys
 import os
 import ast
+from pathlib import Path
 
 def list_files(racine):
     files = []
@@ -37,20 +38,63 @@ def list_files(racine):
         sys.exit(1)
     return (files)
 
-def ast_files(chemin):
+def ast_files(chemin, relatif):
+    list_functions = []
     with open(chemin, encoding="utf-8") as f:
         text = f.read()
+    lignes = text.splitlines(keepends=True)
     tree = ast.parse(text)
     for root in ast.walk(tree):
         if isinstance(root, (ast.ClassDef, ast.AsyncFunctionDef, ast.FunctionDef)):
-            print(f"{root.name} {root.lineno} {root.end_lineno}")
-    
+            # print(f"{root.name} {root.lineno} {root.end_lineno}")
+            debut = root.lineno
+            if root.decorator_list:
+                debut = root.decorator_list[0].lineno
+            if isinstance(root, ast.ClassDef):
+                fin = root.end_lineno
+                for element in root.body:
+                    if isinstance(element, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        fin = element.lineno - 1
+                        if element.decorator_list:
+                            fin = element.decorator_list[0].lineno - 1
+                        break
+                code = "".join(lignes[debut - 1: fin])
+                list_functions.append({"name": root.name,"file": relatif,"type": type(root).__name__, "begin": debut, "end": fin, "code": code})
+                continue
+            code = "".join(lignes[debut - 1: root.end_lineno])
+            list_functions.append({"name": root.name,"file": relatif,"type": type(root).__name__, "begin": debut, "end": root.end_lineno, "code": code})
+
+    return list_functions
+
+
+def whole_file(complet, relatif, fichiers):
+    dic = []
+    with open(complet, "r", encoding="utf-8", errors="replace") as f:
+        contenu = f.read()
+    nb_lignes = len(contenu.splitlines())
+    dic.append({"name": fichiers.name, "file": relatif, "type": "file", "begin": 1, "end": nb_lignes, "code": contenu})
+    return dic
+
+
+chunks = []
 
 if len (sys.argv) == 1:
     print ("Usage: index.py <directory>")
     sys.exit(1)
 for complet, relatif in list_files(sys.argv[1]):
-    print(relatif)
+    fichiers = Path(complet)
+    if fichiers.suffix.lower() == ".py":
+        try:
+            fiches = ast_files(complet, relatif)
+        except (SyntaxError, UnicodeDecodeError):
+            print(f"Unable to analyze {relatif}")
+            chunks.extend(whole_file(complet, relatif, fichiers))
+            continue
+        chunks.extend(fiches)
+    else:
+        chunks.extend(whole_file(complet, relatif, fichiers))
 
-ast_files("demo/garage/service.py")
+print(len(chunks))
+
+
 
